@@ -23,13 +23,13 @@
     "cli",
     "tui"
   ],
-  "author": "Kaine270802",
+  "author": "k278-ugotthis",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Kaine270802/multi-native.git"
+    "url": "git+https://github.com/k278-ugotthis/multi-native.git"
   },
   "bugs": {
-    "url": "https://github.com/Kaine270802/multi-native/issues"
+    "url": "https://github.com/k278-ugotthis/multi-native/issues"
   },
-  "homepage": "https://github.com/Kaine270802/multi-native#readme"
+  "homepage": "https://github.com/k278-ugotthis/multi-native#readme"
 }

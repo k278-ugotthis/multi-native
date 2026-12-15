@@ -41,7 +41,7 @@ Phần Antigravity dùng Windows Credential Manager, `taskkill.exe` và PowerShe
 ### npm (khuyến nghị, dùng cho cả 3 HĐH)
 
 ```bash
-git clone https://github.com/Kaine270802/multi-native.git
+git clone https://github.com/k278-ugotthis/multi-native.git
 cd multi-native
 npm install -g .
 ```
@@ -323,7 +323,7 @@ node app/test/keyring-roundtrip.js
 ## Phát triển
 
 ```bash
-git clone https://github.com/Kaine270802/multi-native.git
+git clone https://github.com/k278-ugotthis/multi-native.git
 cd multi-native
 npm uninstall -g multi-native   # nếu đã cài bản cũ
 npm link                        # cài lệnh toàn cục, trỏ về repo
