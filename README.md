@@ -1,9 +1,10 @@
 # multi-native
 
-Công cụ dòng lệnh (CLI + TUI) quản lý nhiều tài khoản **Google Antigravity** và **Claude Code** trên Windows.
+Công cụ dòng lệnh (CLI + TUI) quản lý nhiều tài khoản **Google Antigravity** và **Claude Code** trên Windows, Linux và macOS.
 
+- Phần Antigravity chỉ chạy trên Windows; phần Claude chạy trên cả ba hệ điều hành.
 - Không server, không giao diện web — mọi thao tác diễn ra trong terminal.
-- Không cần `npm install`: chỉ dùng các module có sẵn của Node.js.
+- Không cần cài dependency: chỉ dùng các module có sẵn của Node.js; npm chỉ dùng để cài lệnh.
 - Chuyển tài khoản có backup, xác minh và tự hoàn tác khi thất bại.
 - Xóa profile chỉ chuyển vào `.trash`, không xóa vĩnh viễn.
 
@@ -12,34 +13,68 @@ Công cụ dòng lệnh (CLI + TUI) quản lý nhiều tài khoản **Google Ant
 | Thành phần | Yêu cầu |
 | --- | --- |
 | Node.js | >= 18 (`fetch`, `AbortSignal.timeout`) |
-| Antigravity | Đã cài; có `agy.exe` trong `~/.gemini/bin` và `%LOCALAPPDATA%\agy\bin` trên `PATH` |
-| Claude Code | Đã cài; đã đăng nhập ít nhất một lần nếu muốn dùng phần Claude |
+| Antigravity | Windows; đã cài; có `agy.exe` trong `~/.gemini/bin` và `%LOCALAPPDATA%\agy\bin` trên `PATH` |
+| Claude Code | Windows/Linux/macOS; đã cài; đã đăng nhập ít nhất một lần nếu muốn dùng phần Claude |
 
-Phần Antigravity chỉ chạy trên Windows vì dùng Windows Credential Manager, `taskkill.exe` và PowerShell. Phần Claude thao tác trên file nên không phụ thuộc keyring.
+Phần Antigravity chỉ chạy trên Windows vì dùng Windows Credential Manager, `taskkill.exe` và PowerShell. Phần Claude thao tác trên file nên chạy được trên Windows, Linux và macOS.
 
 ## Cài đặt
 
-```bat
+Cách khuyến nghị cho cả Windows, Linux và macOS:
+
+```bash
 git clone https://github.com/Kaine270802/multi-native.git
 cd multi-native
-app\install.cmd
+npm install -g .
 ```
 
-`install.cmd` tạo shim `%LOCALAPPDATA%\agy\bin\multi-native.cmd` trỏ tuyệt đối tới `app\multi-native.js`. Mở terminal mới rồi chạy:
+Hoặc cài dạng dev (symlink tới repo, sửa code không cần cài lại):
 
-```bat
-multi-native
+```bash
+npm link
 ```
 
-> Cài đặt chỉ áp dụng cho user hiện tại trên máy đang chạy. Mỗi máy clone repo cần chạy `app\install.cmd` một lần; repo trên GitHub không tự cài lên máy khác.
+Kiểm tra:
 
-Nếu lệnh không được nhận diện, thêm `%LOCALAPPDATA%\agy\bin` vào `PATH`, hoặc chạy trực tiếp:
-
-```bat
-node app\multi-native.js
+```bash
+multi-native --help
 ```
 
-Shim trỏ tới đường dẫn hiện tại của repo. Nếu di chuyển thư mục, chạy lại `app\install.cmd`.
+Trên Windows có thể nhấp đúp `app\install.cmd`; file này gỡ bản cũ (nếu có) rồi gọi `npm install -g` với thư mục repo.
+
+Cập nhật bản đã cài:
+
+```bash
+npm uninstall -g multi-native
+npm install -g .
+```
+
+Gỡ cài đặt:
+
+```bash
+npm uninstall -g multi-native
+```
+
+Lưu ý:
+
+- Cài đặt chỉ áp dụng cho user hiện tại trên máy đang chạy. Mỗi máy clone repo cần chạy lệnh cài một lần; repo trên GitHub không tự cài lên máy khác.
+- `npm install -g .` tạo liên kết (junction/symlink) từ thư mục global của npm tới repo. Nếu di chuyển hoặc xóa repo, chạy lại lệnh cài.
+- Nếu `multi-native` không được nhận diện, kiểm tra thư mục global bin của npm (`npm prefix -g`) đã có trong `PATH` chưa.
+- Trên Linux/macOS nếu gặp lỗi `EACCES`, cấu hình prefix cho user rồi cài lại:
+
+  ```bash
+  npm config set prefix ~/.local
+  npm install -g .
+  export PATH="$HOME/.local/bin:$PATH"
+  ```
+
+- Không cần chạy `npm install` trong thư mục dự án để tải dependency; dự án chỉ dùng module có sẵn của Node.js. Lệnh `npm install -g .` chỉ dùng để cài lệnh toàn cục.
+
+Chạy trực tiếp không cần cài:
+
+```bash
+node app/multi-native.js
+```
 
 ## Sử dụng
 
@@ -122,9 +157,12 @@ Alias: `ls` = `list`, `use` = `switch`, `login` = `add`, `rm` = `remove`. Chạy
 
 Ví dụ chạy thử không ghi dữ liệu:
 
-```bat
-set DRY_RUN=1
-multi-native antigravity switch you@gmail.com
+```bash
+# Linux/macOS
+DRY_RUN=1 multi-native antigravity switch you@gmail.com
+
+# Windows (cmd)
+set DRY_RUN=1 && multi-native antigravity switch you@gmail.com
 ```
 
 ## Dữ liệu và an toàn
@@ -142,19 +180,28 @@ multi-native antigravity switch you@gmail.com
 
 Kiểm thử tự động (không cần tài khoản thật):
 
-```bat
-node app\test\agy-client-pairing.test.js
-node app\test\oauth-builder.test.js
+```bash
+npm test
+# hoặc chạy từng file
+node app/test/agy-client-pairing.test.js
+node app/test/oauth-builder.test.js
 ```
 
 `oauth-builder.test.js` cần `agy.exe` để quét client (hoặc đặt `AGY_CLIENT_ID`/`AGY_CLIENT_SECRET`).
 
 Kiểm thử thủ công (cần máy đã cài Antigravity và có profile thật):
 
-```bat
+```bash
+# Linux/macOS
+MULTI_NATIVE_TEST_EMAIL=you@gmail.com node app/test/agy-client.js
+
+# Windows (cmd)
 set MULTI_NATIVE_TEST_EMAIL=you@gmail.com
 node app\test\agy-client.js
-node app\test\keyring-roundtrip.js
+```
+
+```bash
+node app/test/keyring-roundtrip.js   # chỉ trên Windows
 ```
 
 - `agy-client.js`: refresh token thật và gọi thử API quota.
@@ -163,9 +210,10 @@ node app\test\keyring-roundtrip.js
 ## Cấu trúc
 
 ```text
+package.json             Metadata + bin cho npm (cài bằng npm install -g .)
 app/
   multi-native.js        Entry point CLI/TUI
-  install.cmd            Tạo shim trong %LOCALAPPDATA%\agy\bin
+  install.cmd            Windows: wrapper gọi npm install -g
   lib/
     agyclient.js         Quét OAuth client từ agy.exe, refresh token, userinfo
     keyring.js           Đọc/ghi/xóa Windows Credential Manager
@@ -182,6 +230,7 @@ app/
 ## Hạn chế
 
 - Phần Antigravity phụ thuộc Windows và format nội bộ của Antigravity; bản cập nhật của `agy.exe` có thể làm thay đổi cách quét OAuth client.
+- Trên Linux/macOS, các lệnh chuyển tài khoản Antigravity báo lỗi rõ ràng; chỉ phần Claude hoạt động đầy đủ.
 - Không có auto-switch, quota dashboard hay web UI.
 - Profile phải còn `refresh_token` hợp lệ; nếu token bị thu hồi hoàn toàn, phải đăng nhập lại bằng `add`.
 - `logout` chỉ gỡ credential khỏi máy; profile vẫn còn trong `accounts` để chuyển lại sau.
@@ -190,7 +239,8 @@ app/
 
 | Lỗi | Cách xử lý |
 | --- | --- |
-| `multi-native` không được nhận diện | Thêm `%LOCALAPPDATA%\agy\bin` vào `PATH`, hoặc chạy `node app\multi-native.js`; chạy lại `app\install.cmd` nếu đã di chuyển repo |
+| `multi-native` không được nhận diện | Kiểm tra `npm prefix -g` và thêm thư mục global bin vào `PATH`; cài lại bằng `npm install -g .`; hoặc chạy `node app/multi-native.js` |
+| `Chuyển tài khoản Antigravity chỉ hỗ trợ Windows...` | Dùng Windows cho Antigravity; trên Linux/macOS chỉ dùng phần Claude |
 | `Could not find Antigravity client secret...` | Kiểm tra `~/.gemini/bin/agy.exe`; hoặc đặt `AGY_CLIENT_ID` + `AGY_CLIENT_SECRET` |
 | `LS chưa phản hồi — kiểm tra lại sau` | Mở lại Antigravity; kiểm tra `language_server` đang chạy; có thể tăng thời gian chờ hoặc kiểm tra thủ công |
 | Chuyển thành công nhưng Antigravity vẫn dùng tài khoản cũ | Khởi động lại Antigravity; kiểm tra `multi-native antigravity status` |

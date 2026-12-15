@@ -1,0 +1,35 @@
+{
+  "name": "multi-native",
+  "version": "1.0.0",
+  "description": "CLI/TUI quản lý đa tài khoản Google Antigravity và Claude Code",
+  "bin": {
+    "multi-native": "app/multi-native.js"
+  },
+  "files": [
+    "app/multi-native.js",
+    "app/lib/",
+    "app/README.md"
+  ],
+  "scripts": {
+    "test": "node app/test/agy-client-pairing.test.js && node app/test/oauth-builder.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "antigravity",
+    "claude-code",
+    "multi-account",
+    "cli",
+    "tui"
+  ],
+  "author": "Kaine270802",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kaine270802/multi-native.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Kaine270802/multi-native/issues"
+  },
+  "homepage": "https://github.com/Kaine270802/multi-native#readme"
+}

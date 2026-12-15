@@ -2,5 +2,6 @@ node_modules/
 app/settings.json
 *.log
 *.tmp
+*.tgz
 .DS_Store
 Thumbs.db

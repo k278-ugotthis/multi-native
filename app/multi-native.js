@@ -1,8 +1,10 @@
+#!/usr/bin/env node
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const child_process = require('node:child_process');
+const { version: VERSION } = require('../package.json');
 
 const { readBlob, writeBlob, deleteCredential } = require('./lib/keyring.js');
 const { getAgyClient, refreshAccessToken, fetchUserInfo } = require('./lib/agyclient.js');
@@ -61,9 +63,13 @@ function addLog(msg) {
 }
 
 // Initial boot logs
+const EARLY_ARGV = process.argv.slice(2);
+const SILENT_BOOT = ['--version', '-v', '--help', '-h', 'help'].includes(EARLY_ARGV[0] || '');
 const initialModeStr = DRY_RUN ? 'dry-run' : (SIGNAL_MODE === 'auto' ? 'auto' : SIGNAL_MODE);
-addLog(`multi-native · GEMINI_DIR=${GEMINI_DIR} · mode=${initialModeStr}`);
-addLog('Sẵn sàng · chuyển tài khoản qua keyring + restart language server');
+if (!SILENT_BOOT) {
+  addLog(`multi-native v${VERSION} · GEMINI_DIR=${GEMINI_DIR} · mode=${initialModeStr}`);
+  addLog('Sẵn sàng · chuyển tài khoản qua keyring + restart language server');
+}
 
 // Helper: sanitize slug (lowercase, keep @ . _ -, replace other chars with -)
 function sanitizeSlug(email) {
@@ -493,6 +499,10 @@ async function callLsGetUserStatus(endpoint) {
 async function executeSwitch(id, options = {}) {
   const { isAuto = false } = options;
   const prefix = isAuto ? 'Auto-switch' : 'Switch';
+
+  if (process.platform !== 'win32') {
+    return { ok: false, status: 400, error: 'Chuyển tài khoản Antigravity chỉ hỗ trợ Windows (Windows Credential Manager)' };
+  }
 
   if (!id || typeof id !== 'string') {
     return { ok: false, status: 400, error: 'Thiếu id tài khoản' };
@@ -1318,7 +1328,7 @@ async function cmdClaudeRemove(target) {
 
 function printHelp() {
   console.log(`
-multi-native — quản lý đa tài khoản Antigravity + Claude
+multi-native v${VERSION} — quản lý đa tài khoản Antigravity + Claude
 
 Cách dùng:
   multi-native                       Mở giao diện chọn sản phẩm (Antigravity / Claude)
@@ -1339,6 +1349,10 @@ Cách dùng:
 // ==================== Điều phối lệnh ====================
 async function main() {
   const argv = process.argv.slice(2);
+  if (argv[0] === '--version' || argv[0] === '-v') {
+    console.log(VERSION);
+    return;
+  }
   let product = null;
   if (argv[0] === 'antigravity' || argv[0] === 'claude') product = argv.shift();
   const cmd = argv[0] || '';
