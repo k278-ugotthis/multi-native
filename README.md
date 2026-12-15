@@ -31,6 +31,8 @@ app\install.cmd
 multi-native
 ```
 
+> Cài đặt chỉ áp dụng cho user hiện tại trên máy đang chạy. Mỗi máy clone repo cần chạy `app\install.cmd` một lần; repo trên GitHub không tự cài lên máy khác.
+
 Nếu lệnh không được nhận diện, thêm `%LOCALAPPDATA%\agy\bin` vào `PATH`, hoặc chạy trực tiếp:
 
 ```bat
