@@ -861,10 +861,14 @@ async function doSwitch(acc) {
   console.log(paint(`Đang chuyển sang ${acc.email} …`, C.cyan));
   const res = await executeSwitch(acc.id, {});
   if (res.ok) {
-    activeEmailSnapshot = acc.email;
-    console.log(paint(`✓ Đã chuyển sang ${acc.email}${res.verified ? ' (đã xác minh qua GetUserStatus)' : ' (chưa xác minh — LS chưa phản hồi)'}`,
-      C.green, C.bold));
-    console.log(paint('→ Khởi động lại Antigravity để sử dụng tài khoản mới.', C.yellow, C.bold));
+    if (res.dryRun) {
+      console.log(paint(`[DRY-RUN] Sẽ chuyển sang ${acc.email} — không ghi keyring/file, không restart language_server`, C.yellow, C.bold));
+    } else {
+      activeEmailSnapshot = acc.email;
+      console.log(paint(`✓ Đã chuyển sang ${acc.email}${res.verified ? ' (đã xác minh qua GetUserStatus)' : ' (chưa xác minh — LS chưa phản hồi)'}`,
+        C.green, C.bold));
+      console.log(paint('→ Khởi động lại Antigravity để sử dụng tài khoản mới.', C.yellow, C.bold));
+    }
   } else {
     console.log(paint(`✗ Thất bại: ${res.error || 'lỗi không rõ'}`, C.red));
   }
@@ -883,7 +887,8 @@ async function doAddAccount() {
       await new Promise(r => setTimeout(r, 2000));
       const st = getAuthStatus();
       if (st.status === 'ok') {
-        console.log(paint(`✓ Đã thêm ${st.email || 'tài khoản mới'}`, C.green, C.bold));
+        if (DRY_RUN) console.log(paint(`[DRY-RUN] Đã xác thực ${st.email || 'tài khoản mới'} — không ghi file`, C.yellow, C.bold));
+        else console.log(paint(`✓ Đã thêm ${st.email || 'tài khoản mới'}`, C.green, C.bold));
         done = true;
       } else if (st.status === 'error') {
         console.log(paint(`✗ ${st.error || 'Thêm tài khoản thất bại'}`, C.red));
@@ -1012,8 +1017,9 @@ async function doClaudeAdd() {
   await new Promise(resolve => process.stdin.once('keypress', resolve));
   const res = claude.captureCurrent();
   if (res.ok) {
-    claudeNote = `Đã thêm ${res.email}`;
-    console.log(paint(`✓ Đã thêm ${res.email} → danh sách`, C.green, C.bold));
+    claudeNote = res.dryRun ? `[DRY-RUN] Sẽ capture ${res.email}` : `Đã thêm ${res.email}`;
+    if (res.dryRun) console.log(paint(`[DRY-RUN] Sẽ capture ${res.email} — không ghi file`, C.yellow));
+    else console.log(paint(`✓ Đã thêm ${res.email} → danh sách`, C.green, C.bold));
   } else {
     console.log(paint(`✗ ${res.error || 'Capture thất bại'}`, C.red));
   }
@@ -1026,8 +1032,9 @@ async function doClaudeCapture() {
   clearMenu();
   const res = claude.captureCurrent();
   if (res.ok) {
-    claudeNote = `Đã capture ${res.email}`;
-    console.log(paint(`✓ Đã capture ${res.email} → profile Claude`, C.green, C.bold));
+    claudeNote = res.dryRun ? `[DRY-RUN] Sẽ capture ${res.email}` : `Đã capture ${res.email}`;
+    if (res.dryRun) console.log(paint(`[DRY-RUN] Sẽ capture ${res.email} — không ghi file`, C.yellow));
+    else console.log(paint(`✓ Đã capture ${res.email} → profile Claude`, C.green, C.bold));
   } else {
     claudeNote = res.error || null;
     console.log(paint(`✗ ${res.error || 'Capture thất bại'}`, C.red));
@@ -1042,8 +1049,13 @@ async function doClaudeSwitch(profile) {
   console.log(paint(`Đang chuyển Claude sang ${profile.email} …`, C.cyan));
   const res = claude.switchToProfile(profile.id);
   if (res.ok) {
-    claudeNote = `Đã chuyển Claude sang ${res.email}`;
-    console.log(paint(`✓ Claude đang dùng ${res.email} — khởi động lại phiên "claude" để nhận tài khoản.`, C.green, C.bold));
+    if (res.dryRun) {
+      claudeNote = `[DRY-RUN] Sẽ chuyển Claude sang ${res.email}`;
+      console.log(paint(`[DRY-RUN] Sẽ chuyển Claude sang ${res.email} — không ghi file.`, C.yellow, C.bold));
+    } else {
+      claudeNote = `Đã chuyển Claude sang ${res.email}`;
+      console.log(paint(`✓ Claude đang dùng ${res.email} — khởi động lại phiên "claude" để nhận tài khoản.`, C.green, C.bold));
+    }
   } else {
     console.log(paint(`✗ ${res.error || 'Switch thất bại'}`, C.red));
   }
@@ -1055,8 +1067,13 @@ async function doClaudeRemove(profile) {
   busy = true;
   const res = claude.removeProfile(profile.id);
   if (res.ok) {
-    claudeNote = `Đã xóa ${profile.email} (vào .trash của Claude)`;
-    console.log(paint(`Đã xóa ${profile.email} → .trash`, C.yellow));
+    if (res.dryRun) {
+      claudeNote = `[DRY-RUN] Sẽ xóa ${profile.email}`;
+      console.log(paint(`[DRY-RUN] Sẽ xóa ${profile.email} → ${res.trashedTo}`, C.yellow));
+    } else {
+      claudeNote = `Đã xóa ${profile.email} (vào .trash của Claude)`;
+      console.log(paint(`Đã xóa ${profile.email} → .trash`, C.yellow));
+    }
   } else {
     console.log(paint(`✗ ${res.error || 'Xóa thất bại'}`, C.red));
   }
@@ -1251,8 +1268,12 @@ async function cmdAntigravitySwitch(target) {
   }
   const res = await executeSwitch(acc.id, {});
   if (res.ok) {
-    console.log(`✓ Đã chuyển sang ${acc.email}${res.verified ? ' (verified)' : ''}`);
-    console.log('→ Khởi động lại Antigravity để sử dụng tài khoản mới.');
+    if (res.dryRun) {
+      console.log(`[DRY-RUN] Sẽ chuyển sang ${acc.email} — không ghi keyring/file, không restart language_server`);
+    } else {
+      console.log(`✓ Đã chuyển sang ${acc.email}${res.verified ? ' (verified)' : ''}`);
+      console.log('→ Khởi động lại Antigravity để sử dụng tài khoản mới.');
+    }
   } else {
     console.error(`✗ ${res.error || 'Thất bại'}`);
     process.exit(1);
@@ -1265,7 +1286,11 @@ async function cmdAntigravityAdd() {
   while (true) {
     await new Promise(r => setTimeout(r, 2000));
     const st = getAuthStatus();
-    if (st.status === 'ok') { console.log(`✓ Đã thêm ${st.email || 'tài khoản mới'}`); break; }
+    if (st.status === 'ok') {
+      if (DRY_RUN) console.log(`[DRY-RUN] Đã xác thực ${st.email || 'tài khoản mới'} — không ghi file`);
+      else console.log(`✓ Đã thêm ${st.email || 'tài khoản mới'}`);
+      break;
+    }
     if (st.status === 'error') { console.error(`✗ ${st.error || 'Thất bại'}`); process.exit(1); }
   }
 }
@@ -1300,8 +1325,10 @@ async function cmdClaudeStatus() {
 
 async function cmdClaudeCapture() {
   const res = claude.captureCurrent();
-  if (res.ok) console.log(`✓ Đã capture ${res.email} → ~/.claude/accounts/${res.id}/`);
-  else { console.error(`✗ ${res.error || 'Capture thất bại'}`); process.exit(1); }
+  if (res.ok) {
+    if (res.dryRun) console.log(`[DRY-RUN] Sẽ capture ${res.email} → ~/.claude/accounts/${res.id}/`);
+    else console.log(`✓ Đã capture ${res.email} → ~/.claude/accounts/${res.id}/`);
+  } else { console.error(`✗ ${res.error || 'Capture thất bại'}`); process.exit(1); }
 }
 
 async function cmdClaudeSwitch(target) {
@@ -1310,7 +1337,8 @@ async function cmdClaudeSwitch(target) {
   if (!p) { console.error(`Không tìm thấy profile: ${target}`); process.exit(1); }
   const res = claude.switchToProfile(p.id);
   if (res.ok) {
-    console.log(`✓ Claude đang dùng ${res.email} — khởi động lại phiên "claude" để nhận tài khoản.`);
+    if (res.dryRun) console.log(`[DRY-RUN] Sẽ chuyển Claude sang ${res.email} — không ghi file`);
+    else console.log(`✓ Claude đang dùng ${res.email} — khởi động lại phiên "claude" để nhận tài khoản.`);
   } else {
     console.error(`✗ ${res.error || 'Thất bại'}`);
     process.exit(1);
@@ -1322,8 +1350,10 @@ async function cmdClaudeRemove(target) {
   const p = profiles.find(x => x.id === target || x.email.toLowerCase() === String(target).toLowerCase());
   if (!p) { console.error('Không tìm thấy profile'); process.exit(1); }
   const res = claude.removeProfile(p.id);
-  if (res.ok) console.log(`Đã xóa ${p.email} → ${res.trashedTo}`);
-  else { console.error(`✗ ${res.error}`); process.exit(1); }
+  if (res.ok) {
+    if (res.dryRun) console.log(`[DRY-RUN] Sẽ xóa ${p.email} → ${res.trashedTo}`);
+    else console.log(`Đã xóa ${p.email} → ${res.trashedTo}`);
+  } else { console.error(`✗ ${res.error}`); process.exit(1); }
 }
 
 function printHelp() {
@@ -1336,13 +1366,20 @@ Cách dùng:
   multi-native antigravity list      In danh sách tài khoản Antigravity
   multi-native antigravity switch <email>   Chuyển tài khoản
   multi-native antigravity add       Thêm tài khoản (trình duyệt)
+  multi-native antigravity remove <email>   Xóa profile (vào .trash)
   multi-native antigravity logout    Gỡ credential (đăng xuất)
+  multi-native antigravity status    Trạng thái Antigravity
   multi-native claude                Quản lý tài khoản Claude (TUI)
   multi-native claude list           Danh sách profile Claude
   multi-native claude capture        Chụp tài khoản Claude đang đăng nhập
   multi-native claude switch <email> Chuyển tài khoản Claude
   multi-native claude remove <email> Xóa profile Claude
+  multi-native claude status         Trạng thái Claude
   multi-native status                Trạng thái Antigravity + Claude
+  multi-native help                  In trợ giúp này
+  multi-native --version             In phiên bản
+
+Alias Antigravity: ls = list, use = switch, login = add, rm = remove.
 `);
 }
 

@@ -73,6 +73,9 @@ function captureCurrent() {
   }
   const email = oa.emailAddress;
   const slug = String(email).toLowerCase().replace(/[^a-z0-9@._-]/g, '-');
+  if (process.env.DRY_RUN === '1') {
+    return { ok: true, dryRun: true, id: slug, email };
+  }
   const dir = path.join(ACCOUNTS_DIR, slug);
   fs.mkdirSync(dir, { recursive: true });
   writeJsonAtomic(path.join(dir, 'claude_oauth.json'), oauth);
@@ -92,6 +95,10 @@ function switchToProfile(id) {
   const accountJson = readJsonSafe(path.join(dir, 'account.json')) || {};
   const email = accountJson.emailAddress || accountJson.email || id;
 
+  if (process.env.DRY_RUN === '1') {
+    return { ok: true, dryRun: true, email };
+  }
+
   // Backup tài khoản hiện tại vào profile của nó (nếu xác định được email)
   const cur = readCredentials();
   const curOauth = cur.claudeAiOauth || null;
@@ -105,10 +112,6 @@ function switchToProfile(id) {
       writeJsonAtomic(path.join(curDir, 'claude_oauth.json'), curOauth);
       writeJsonAtomic(path.join(curDir, 'account.json'), { ...curOa, captured_at: Date.now() });
     }
-  }
-
-  if (process.env.DRY_RUN === '1') {
-    return { ok: true, dryRun: true, email };
   }
 
   const newCreds = { ...cur, claudeAiOauth: oauth };
@@ -126,9 +129,12 @@ function switchToProfile(id) {
 function removeProfile(id) {
   const dir = path.join(ACCOUNTS_DIR, id);
   if (!fs.existsSync(dir)) return { ok: false, error: 'Profile không tồn tại' };
-  fs.mkdirSync(TRASH_DIR, { recursive: true });
   const stamp = new Date().toISOString().replace(/:/g, '-');
   const dest = path.join(TRASH_DIR, `${stamp}-${id}`);
+  if (process.env.DRY_RUN === '1') {
+    return { ok: true, dryRun: true, trashedTo: dest };
+  }
+  fs.mkdirSync(TRASH_DIR, { recursive: true });
   fs.renameSync(dir, dest);
   return { ok: true, trashedTo: dest };
 }
