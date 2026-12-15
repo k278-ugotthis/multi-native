@@ -78,7 +78,7 @@ Alias: `ls` = `list`, `use` = `switch`, `login` = `add`, `rm` = `remove`. Chạy
 
 ### Antigravity (Windows Credential Manager)
 
-- Token đang hoạt động nằm trong Windows Credential Manager ở target `gemini:antigravity`, không nằm trong file.
+- Nguồn xác thực chính là Windows Credential Manager, target `gemini:antigravity`. Các file token trong `~/.gemini` chỉ được đồng bộ để tương thích.
 - Profile backup nằm trong `~/.gemini/accounts/<email-slug>/` với các file token:
   `oauth_creds.json`, `google_accounts.json`, `antigravity_oauth_token.json`.
 - Khi chuyển tài khoản, pipeline thực hiện:
